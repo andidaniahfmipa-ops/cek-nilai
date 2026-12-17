@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cek Nilai Mahasiswa</title>
+<style>
+  :root {
+    --utama: #1e3a8a;
+    --aksen: #2563eb;
+    --latar: #f3f4f6;
+    --teks: #1f2937;
+    --abu: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--latar);
+    color: var(--teks);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .kartu {
+    background: #fff;
+    width: 100%;
+    max-width: 520px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.08);
+    overflow: hidden;
+    align-self: flex-start;
+  }
+  header {
+    background: var(--utama);
+    color: #fff;
+    padding: 22px 24px;
+  }
+  header h1 { margin: 0; font-size: 1.3rem; }
+  header p  { margin: 4px 0 0; opacity: .85; font-size: .9rem; }
+  main { padding: 24px; }
+  form { display: flex; gap: 8px; }
+  input {
+    flex: 1;
+    padding: 11px 14px;
+    font-size: 1rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    outline: none;
+  }
+  input:focus { border-color: var(--aksen); box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  button {
+    padding: 11px 18px;
+    font-size: 1rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--aksen);
+    color: #fff;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: wait; }
+  .pesan { margin-top: 18px; padding: 12px 14px; border-radius: 8px; font-size: .95rem; }
+  .pesan.error { background: #fef2f2; color: #b91c1c; }
+  .pesan.info  { background: #eff6ff; color: var(--utama); }
+  .identitas { margin-top: 22px; }
+  .identitas .nama { font-size: 1.1rem; font-weight: 600; }
+  .identitas .nim  { color: var(--abu); font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+  td { padding: 10px 4px; border-bottom: 1px solid #e5e7eb; }
+  td:last-child { text-align: right; font-weight: 600; }
+  tr.utama td { background: #eff6ff; color: var(--utama); font-size: 1.05rem; }
+  tr.utama td:first-child { padding-left: 10px; }
+  tr.utama td:last-child  { padding-right: 10px; }
+  footer { padding: 14px 24px; font-size: .8rem; color: var(--abu); border-top: 1px solid #e5e7eb; }
+  .tersembunyi { display: none; }
+</style>
+</head>
+<body>
+<div class="kartu">
+  <header>
+    <!-- Ganti judul & keterangan sesuai mata kuliah -->
+    <h1 id="judul">Cek Nilai Mahasiswa</h1>
+    <p id="subjudul">Metode Statistik — Semester Ganjil 2025/2026</p>
+  </header>
+
+  <main>
+    <form id="formCek">
+      <input id="nim" type="text" inputmode="numeric" placeholder="Masukkan NIM" autocomplete="off" required>
+      <button id="tombol" type="submit">Cek</button>
+    </form>
+
+    <div id="pesan" class="pesan tersembunyi"></div>
+
+    <section id="hasil" class="tersembunyi">
+      <div class="identitas">
+        <div class="nama" id="hasilNama"></div>
+        <div class="nim" id="hasilNim"></div>
+      </div>
+      <table><tbody id="tabelNilai"></tbody></table>
+    </section>
+  </main>
+
+  <footer>
+    Jika ada nilai yang tidak sesuai, silakan hubungi dosen pengampu.
+  </footer>
+</div>
+
+<script>
+  // ====== PENGATURAN ======
+  // Tempel URL Web App dari Apps Script (berakhiran /exec)
+  const SCRIPT_URL = 'Thttps://script.google.com/macros/s/AKfycbwr7b3m5YXOM-YlK6GbIQc01Y81Vwjfs5146XvaFLAKuDVIMVKyLfh8i1eCHfwLciuN/exec';
+  // Baris yang judulnya mengandung kata ini akan ditebalkan/disorot
+  const KATA_SOROT = /akhir|huruf|total|indeks|grade/i;
+  // ========================
+
+  const form   = document.getElementById('formCek');
+  const input  = document.getElementById('nim');
+  const tombol = document.getElementById('tombol');
+  const pesan  = document.getElementById('pesan');
+  const hasil  = document.getElementById('hasil');
+
+  function tampilPesan(teks, jenis) {
+    pesan.textContent = teks;
+    pesan.className = 'pesan ' + jenis;
+  }
+
+  function sembunyikan(el) { el.classList.add('tersembunyi'); }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nim = input.value.trim();
+    if (!nim) return;
+
+    sembunyikan(hasil);
+    tampilPesan('Memuat data…', 'info');
+    tombol.disabled = true;
+
+    try {
+      const res  = await fetch(SCRIPT_URL + '?nim=' + encodeURIComponent(nim));
+      const data = await res.json();
+
+      if (!data.ok) {
+        tampilPesan(data.pesan || 'Data tidak ditemukan.', 'error');
+        return;
+      }
+
+      sembunyikan(pesan);
+      document.getElementById('hasilNama').textContent = data.nama || '';
+      document.getElementById('hasilNim').textContent  = 'NIM ' + data.nim;
+
+      const tbody = document.getElementById('tabelNilai');
+      tbody.innerHTML = '';
+      data.nilai.forEach(item => {
+        const tr = document.createElement('tr');
+        if (KATA_SOROT.test(item.komponen)) tr.className = 'utama';
+        const td1 = document.createElement('td');
+        const td2 = document.createElement('td');
+        td1.textContent = item.komponen;
+        td2.textContent = item.nilai === '' ? '–' : item.nilai;
+        tr.append(td1, td2);
+        tbody.appendChild(tr);
+      });
+
+      hasil.classList.remove('tersembunyi');
+    } catch (err) {
+      tampilPesan('Gagal terhubung ke server. Periksa koneksi internet lalu coba lagi.', 'error');
+    } finally {
+      tombol.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
